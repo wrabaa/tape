@@ -79,7 +79,7 @@
     const level=sum/32/15, to=s.playing?-52+level*104:-52;
     nl+=(to+Math.sin(now/130)*(s.playing?3:0)-nl)*Math.min(1,dt*9); nr+=(to+Math.sin(now/170+2)*(s.playing?4:0)-nr)*Math.min(1,dt*8);
     $('nL').style.transform='rotate('+nl+'deg)'; $('nR').style.transform='rotate('+nr+'deg)';
-    $('peak').classList.toggle('on',level>.6);
+    $('peak').classList.toggle('live',s.playing); $('peak').classList.toggle('on',level>.6);
     if(Math.floor(s.pos)!==sec){ sec=Math.floor(s.pos); times(); }
     requestAnimationFrame(frame);
   }
