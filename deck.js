@@ -52,7 +52,7 @@
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000||0); last=now; const s=Player.state();
     const p=s.dur?Math.min(1,s.pos/s.dur):0; reels(p);
-    if(s.playing){ angL=(angL+dt*90/(.93-.60*p))%360; angR=(angR+dt*90/(.33+.60*p))%360; }
+    if(s.playing){ angL=(angL-dt*130)%360; angR=(angR-dt*130)%360; }
     $('reelL').style.transform='rotate('+angL+'deg)'; $('reelR').style.transform='rotate('+angR+'deg)';
     if(now-beat>110){ beat=now; const push=Math.random(); for(let i=0;i<32;i++) aim[i]=s.playing?Math.max(1,Math.min(15,4+4*push+3*Math.sin(i*.45+now/900)+Math.random()*6-3)):0; }
     ctx.clearRect(0,0,1110,340);
