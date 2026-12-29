@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'music/**'
+  workflow_dispatch: {}   # lets us run it by hand on songs already uploaded before this workflow existed
 
 permissions:
   contents: write
