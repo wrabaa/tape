@@ -47,10 +47,11 @@ button{font:inherit;color:inherit;background:none;border:0;touch-action:manipula
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:#2a2119;color:#f2f2f2;border-radius:14px;padding:12px 16px;font-size:14px;text-align:center}
 /* the deck melts into the black page at the top and sides */
 .deck{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 260px),linear-gradient(to right,transparent 0,#000 45px,#000 calc(100% - 45px),transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 260px),linear-gradient(to right,transparent 0,#000 45px,#000 calc(100% - 45px),transparent 100%);mask-composite:intersect}
-/* pull down to refresh */
-#pull{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));text-align:center;color:#d6c4aa;opacity:0;pointer-events:none}
-#pull b{display:block;font-size:15px;font-weight:700}
-#pull small{display:block;margin-top:6px;font-size:12px;color:#ffa033}
+/* refresh button, top right; the version number sits under it */
+#refresh{position:fixed;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;color:#d6c4aa}
+#refresh svg{width:26px;height:26px;transition:transform .5s}
+#refresh.spin svg{transform:rotate(360deg)}
+#refresh small{font-size:11px;color:#8a7a64}
 html,body{overscroll-behavior:none}
 /* name plate on the head cover */
 #plate{position:absolute;left:279px;top:689px;width:612px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6));pointer-events:none}

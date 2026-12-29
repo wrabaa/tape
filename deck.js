@@ -115,15 +115,10 @@
     toast(!r?'Could not reach GitHub. Try again later':!r.total?'The music folder is empty':r.kept<r.total?r.kept+' of '+r.total+' saved. Press again for the rest':r.total+' songs on your phone'); };
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
-  // pull down to refresh; the version number sits under the message
-  const VERSION='1.4', pull=$('pull'), far=90; let y0=null, d=0;
-  pull.querySelector('small').textContent='version '+VERSION;
-  function drag(v){ d=v; $('stage').style.marginTop=v+'px'; pull.style.opacity=Math.min(1,v/far*1.2);
-    pull.querySelector('b').textContent=v<far?'\u2193 Pull down to refresh':'\u2191 Release to refresh'; }
-  addEventListener('touchstart',e=>{ y0=$('sheet').hidden&&e.touches.length===1?e.touches[0].clientY:null; },{passive:true});
-  addEventListener('touchmove',e=>{ if(y0===null) return; const dy=e.touches[0].clientY-y0; if(dy<12&&!d) return; e.preventDefault(); drag(Math.max(0,Math.min(130,dy*.6))); },{passive:false});
-  const end=ok=>{ const go=ok&&d>=far; y0=null; if(go){ pull.querySelector('b').textContent='Refreshing\u2026'; location.reload(); } else if(d) drag(0); };
-  addEventListener('touchend',()=>end(true)); addEventListener('touchcancel',()=>end(false));
+  // refresh button, top right; the version number sits under it
+  const VERSION='1.4';
+  $('refresh').querySelector('small').textContent='v'+VERSION;
+  $('refresh').onclick=()=>{ $('refresh').classList.add('spin'); location.reload(); };
   Player.load();
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
