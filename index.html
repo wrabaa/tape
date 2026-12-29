@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0B">
+<title>Tape</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="stage">
+  <img class="deck" src="assets/deck.webp" alt="">
+  <svg id="tape" viewBox="0 0 1170 2250"><path></path></svg>
+  <div class="hole" style="left:296px"></div><div class="hole" style="left:874px"></div>
+  <div class="pack" id="packL" style="left:296px"></div><div class="pack" id="packR" style="left:874px"></div>
+  <img class="reel" id="reelL" src="assets/reel.webp" style="left:16px" alt=""><img class="reel" id="reelR" src="assets/reel.webp" style="left:594px" alt="">
+  <img class="spindle" src="assets/spindle.webp" style="left:248px" alt=""><img class="spindle" src="assets/spindle.webp" style="left:826px" alt="">
+
+  <canvas id="wave" width="1110" height="340"></canvas>
+  <div id="freq"></div>
+
+  <b class="vu" style="left:272px">VU</b><b class="vu" style="left:896px">VU</b>
+  <i class="needle" id="nL" style="left:272px"></i><i class="needle" id="nR" style="left:896px"></i>
+  <span class="lab" style="left:585px;top:1466px">PEAK</span><i id="peak"></i>
+  <span class="lab small" style="left:585px;top:1682px">OUTPUT</span>
+
+  <button id="output" aria-label="Choose output: speaker or Bluetooth"></button>
+  <div id="buttons"></div>
+
+  <button id="info" aria-label="Songs">
+    <span id="cover"></span>
+    <span id="name">No songs yet</span>
+    <span id="time">tap ADD</span>
+  </button>
+</main>
+<input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>
+<div id="sheet" hidden>
+  <div class="box">
+    <header><h2>Songs</h2><button id="close">DONE</button></header>
+    <ul id="songs"></ul>
+    <button id="saveall" hidden>SAVE ALL FOR OFFLINE</button>
+  </div>
+</div>
+<div id="toast" hidden></div>
+<script src="player.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
