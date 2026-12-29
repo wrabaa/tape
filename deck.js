@@ -13,7 +13,7 @@
     add:'<path d="M41 21H49V41H69V49H49V69H41V49H21V41H41Z"/>'
   };
   const svg=n=>`<svg viewBox="0 0 90 90" fill="currentColor">${ICON[n]}</svg>`;
-  const acts={shuffle:Player.setShuffle,rew:Player.prev,play:Player.toggle,next:Player.next,repeat:Player.setRepeat,add:()=>$('files').click()};
+  const acts={shuffle:Player.setShuffle,rew:Player.prev,play:Player.toggle,next:Player.next,repeat:Player.setRepeat,add:()=>openSongs()};
   const keys={};
   Object.keys(acts).forEach((n,i)=>{ const b=document.createElement('button'); b.className='key'; b.style.left=(30+i*186)+'px'; b.innerHTML=`<b>${n.toUpperCase()}</b>`+svg(n); b.onclick=acts[n]; b.onpointerdown=()=>{ clearTimeout(b.t); b.classList.add('lit'); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{ b.t=setTimeout(()=>b.classList.remove('lit'),180); }; $('buttons').append(b); keys[n]=b; });
   // ---- tape path: off the reel, round under the roller, past the heads
@@ -42,8 +42,19 @@
     $('cover').style.backgroundImage=s.art?`url("${s.art}")`:''; $('info').classList.toggle('art',!!s.art);
     if(playShown!==s.playing){ playShown=s.playing; keys.play.innerHTML=`<b>${s.playing?'PAUSE':'PLAY'}</b>`+svg(s.playing?'pause':'play'); }
     keys.shuffle.classList.toggle('on',s.shuffle); keys.repeat.classList.toggle('on',s.repeat);
-    times(); if(!$('sheet').hidden) rows();
+    times(); news(s); if(!$('sheet').hidden) rows();
   }
+  // ---- "new songs" message: GitHub songs not on the phone yet, until downloaded or closed
+  let seen=[]; try{ seen=JSON.parse(localStorage.getItem('tape-seen'))||[]; }catch(e){}
+  let fresh=[], getting=false;
+  function news(s){ if(getting) return; fresh=s.list.filter(x=>x.repo&&!Player.isSaved(x)&&!seen.includes(x.sha));
+    $('news').hidden=!fresh.length; $('news').querySelector('span').textContent=fresh.length+(fresh.length>1?' new songs':' new song'); }
+  $('later').onclick=()=>{ seen=seen.concat(fresh.map(x=>x.sha)); try{ localStorage.setItem('tape-seen',JSON.stringify(seen)); }catch(e){} $('news').hidden=true; };
+  $('getnew').onclick=async()=>{ const want=fresh.slice(), t=$('news').querySelector('span'); getting=true; $('getnew').disabled=true;
+    for(let i=0;i<want.length;i++){ t.textContent='Downloading '+(i+1)+' of '+want.length+'…'; await Player.keep(want[i]); }
+    getting=false; $('getnew').disabled=false; const got=want.filter(Player.isSaved).length; news(Player.state());
+    toast(got<want.length?got+' of '+want.length+' saved. Try again in a minute':got+(got>1?' songs':' song')+' saved on your phone'); };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) Player.sync(); });
   function times(){ const s=Player.state(); $('time').textContent=s.song?mmss(s.pos)+' / '+mmss(s.dur):s.list.length?'tap PLAY':'tap ADD'; }
   Player.on(draw);
   // ---- movement
@@ -55,10 +66,10 @@
     if(s.playing){ angL=(angL-dt*130)%360; angR=(angR-dt*130)%360; }
     $('reelL').style.transform='rotate('+angL+'deg)'; $('reelR').style.transform='rotate('+angR+'deg)';
     if(now-beat>110){ beat=now; const push=Math.random(); for(let i=0;i<32;i++) aim[i]=s.playing?Math.max(1,Math.min(15,4+4*push+3*Math.sin(i*.45+now/900)+Math.random()*6-3)):0; }
-    ctx.clearRect(0,0,1110,340);
     let sum=0;
-    for(let i=0;i<32;i++){ bars[i]+=(aim[i]-bars[i])*Math.min(1,dt*14); sum+=bars[i];
-      for(let k=0;k<15;k++){ ctx.fillStyle=k<Math.round(bars[i])?`rgb(255,${130+k*7},${30+k*4})`:'#1b130c'; ctx.fillRect(32+i*33,275-k*17,24,12); } }
+    for(let i=0;i<32;i++){ bars[i]+=(aim[i]-bars[i])*Math.min(1,dt*14); sum+=bars[i]; }
+    ctx.clearRect(0,0,1110,340);
+    for(let i=0;i<32;i++) for(let k=0;k<15;k++){ ctx.fillStyle=k<Math.round(bars[i])?`rgb(255,${130+k*7},${30+k*4})`:'#1b130c'; ctx.fillRect(32+i*33,275-k*17,24,12); }
     const level=sum/32/15, to=s.playing?-38+level*95:-38;
     nl+=(to+Math.sin(now/130)*(s.playing?3:0)-nl)*Math.min(1,dt*9); nr+=(to+Math.sin(now/170+2)*(s.playing?4:0)-nr)*Math.min(1,dt*8);
     $('nL').style.transform='rotate('+nl+'deg)'; $('nR').style.transform='rotate('+nr+'deg)';
@@ -67,24 +78,42 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  // ---- song list (tap the cover / name)
+  // ---- my songs (ADD, or tap the cover / name)
+  const mb=n=>n?' · '+(n/1048576).toFixed(1)+' MB':'';
   function rows(){
-    const s=Player.state(), ul=$('songs'); ul.textContent='';
-    if(!s.list.length){ const li=document.createElement('li'); li.className='empty'; li.textContent='No songs yet. Tap ADD.'; ul.append(li); }
+    const s=Player.state(), ul=$('songs'), top=ul.scrollTop; ul.textContent='';
+    if(!s.list.length){ const li=document.createElement('li'); li.className='empty'; li.textContent='No songs yet.'; ul.append(li); }
     s.list.forEach(x=>{ const li=document.createElement('li'); if(s.song&&s.song.id===x.id) li.className='now';
-      const a=document.createElement('button'); a.className='song'; a.textContent=x.name; a.onclick=()=>Player.pick(x.id); li.append(a);
+      const a=document.createElement('button'); a.className='song'; a.onclick=()=>Player.pick(x.id);
+      const t=document.createElement('span'), i=document.createElement('small'), kept=x.repo&&Player.isSaved(x);
+      t.textContent=x.name; i.textContent=(x.repo?'☁ GitHub':'On this phone')+mb(x.size)+(kept?' · Saved':''); a.append(t,i); li.append(a);
       const b=document.createElement('button'); b.className='act';
-      if(x.repo){ b.textContent=Player.isSaved(x)?'offline ✓':'repo'; b.disabled=true; }
+      if(x.repo){ b.textContent=kept?'✓':'⬇'; b.disabled=kept; b.setAttribute('aria-label',(kept?'Saved ':'Save ')+x.name); b.onclick=()=>{ b.textContent='…'; Player.keep(x); }; }
       else { b.textContent='✕'; b.setAttribute('aria-label','Delete '+x.name); b.onclick=()=>{ if(b.textContent==='✕'){ b.textContent='delete?'; return; } Player.remove(x.id); }; }
       li.append(b); ul.append(li); });
-    $('saveall').hidden=!s.list.some(x=>x.repo&&!Player.isSaved(x));
+    ul.scrollTop=top; $('fromgit').hidden=!s.list.some(x=>x.repo&&!Player.isSaved(x))&&!$('fromgit').disabled;
   }
-  $('info').onclick=()=>{ $('sheet').hidden=false; rows(); };
+  function openSongs(){ $('sheet').hidden=false; rows(); Player.sync(); }
+  $('info').onclick=openSongs;
   $('close').onclick=()=>$('sheet').hidden=true;
-  $('saveall').onclick=()=>Player.saveAll();
+  $('sheet').onclick=e=>{ if(e.target===$('sheet')) $('sheet').hidden=true; };
   function toast(t){ $('toast').textContent=t; $('toast').hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>$('toast').hidden=true,3000); }
+  $('fromphone').onclick=()=>$('files').click();
+  $('fromgit').onclick=async()=>{ const b=$('fromgit'); b.disabled=true; b.textContent='LOOKING…';
+    const r=await Player.loadRepo((i,n)=>b.textContent='SAVING '+i+' OF '+n+'…');
+    b.disabled=false; b.textContent='⬇ SAVE ALL FROM GITHUB'; rows();
+    toast(!r?'Could not reach GitHub. Try again later':!r.total?'The music folder is empty':r.kept<r.total?r.kept+' of '+r.total+' saved. Press again for the rest':r.total+' songs on your phone'); };
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
+  // pull down to refresh; the version number sits under the message
+  const VERSION='1.1', pull=$('pull'), far=90; let y0=null, d=0;
+  pull.querySelector('small').textContent='version '+VERSION;
+  function drag(v){ d=v; $('stage').style.marginTop=v+'px'; pull.style.opacity=Math.min(1,v/far*1.2);
+    pull.querySelector('b').textContent=v<far?'\u2193 Pull down to refresh':'\u2191 Release to refresh'; }
+  addEventListener('touchstart',e=>{ y0=$('sheet').hidden&&e.touches.length===1?e.touches[0].clientY:null; },{passive:true});
+  addEventListener('touchmove',e=>{ if(y0===null) return; const dy=e.touches[0].clientY-y0; if(dy<12&&!d) return; e.preventDefault(); drag(Math.max(0,Math.min(130,dy*.6))); },{passive:false});
+  const end=ok=>{ const go=ok&&d>=far; y0=null; if(go){ pull.querySelector('b').textContent='Refreshing\u2026'; location.reload(); } else if(d) drag(0); };
+  addEventListener('touchend',()=>end(true)); addEventListener('touchcancel',()=>end(false));
   Player.load();
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

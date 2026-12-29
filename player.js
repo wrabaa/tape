@@ -17,22 +17,27 @@ const Player=(()=>{
   const rKey=s=>new URL(s.url+'?sha='+s.sha,location.href).href;
   const isSaved=s=>!!(s&&s.repo&&saved.has(rKey(s)));
   const nice=n=>n.replace(/\.[^.]+$/,'').replace(/_+/g,' ').trim()||'Song';
-  const toSongs=files=>files.filter(f=>EXT.test(f.name)).map(f=>({id:'gh:'+f.name,name:nice(f.name),sha:f.sha,url:'music/'+encodeURIComponent(f.name),repo:true}));
+  const toSongs=files=>files.filter(f=>EXT.test(f.name)).map(f=>({id:'gh:'+f.name,name:nice(f.name),sha:f.sha,size:f.size,url:'music/'+encodeURIComponent(f.name),repo:true}));
   const kept=()=>{ try{ return JSON.parse(get('tape-list'))||[]; }catch(e){ return []; } };
   async function readSaved(){ saved=new Set(); try{ for(const k of await (await caches.open(REPO)).keys()) saved.add(k.url); }catch(e){} }
-  async function refresh(){
+  async function refresh(){      // true when the GitHub list was read
     if(!navigator.onLine) return;
     try{ const r=await fetch(API,{cache:'no-store'}); let files;
-      if(r.status===404) files=[]; else if(r.ok) files=(await r.json()).filter(f=>f.type==='file').map(f=>({name:f.name,sha:f.sha})); else return;
+      if(r.status===404) files=[]; else if(r.ok) files=(await r.json()).filter(f=>f.type==='file').map(f=>({name:f.name,sha:f.sha,size:f.size})); else return;
       put('tape-list',JSON.stringify(files)); repo=toSongs(files);
       try{ const keep=new Set(repo.map(rKey)), c=await caches.open(REPO); for(const k of await c.keys()) if(!keep.has(k.url)){ await c.delete(k); saved.delete(k.url); } }catch(e){}
-      merge(); }catch(e){}
+      merge(); return true; }catch(e){}
   }
   async function save(s){
     if(!s||!s.repo||isSaved(s)||!navigator.onLine) return;
     try{ const r=await fetch(s.url); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); emit(); }catch(e){}
   }
-  async function saveAll(){ for(const s of repo.slice()) await save(s); }
+  async function loadRepo(progress){      // every song in music/, kept on the phone once
+    if(!await refresh()) return null;
+    const all=repo.slice(); try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+    for(let i=0;i<all.length;i++){ progress(i+1,all.length); await save(all[i]); }
+    return {total:all.length,kept:all.filter(isSaved).length};
+  }
   // ---- the list and its order
   const cur=()=>list.find(s=>s.id===order[idx])||null;
   const mix=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -151,11 +156,12 @@ const Player=(()=>{
   audio.addEventListener('play',emit); audio.addEventListener('pause',emit);
   audio.addEventListener('ended',()=>{ if(repeat){ audio.currentTime=0; audio.play().catch(()=>{}); } else next(); });
   addEventListener('online',()=>{ merge(); refresh(); }); addEventListener('offline',merge);
+  function reorder(){ const c=cur(); build(c&&audio.src?c.id:undefined); prefetch(); }
   return {
     load:async()=>{ await load(); await refresh(); if(list.length) findCover(cur()||list[0]); },
-    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,saveAll,isSaved,on:f=>subs.push(f),
-    setShuffle(){ shuffle=!shuffle; put('tape-shuffle',shuffle?'1':'0'); const c=cur(); build(c&&audio.src?c.id:undefined); prefetch(); emit(); },
-    setRepeat(){ repeat=!repeat; put('tape-repeat',repeat?'1':'0'); emit(); },
+    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,isSaved,on:f=>subs.push(f),
+    setShuffle(){ shuffle=!shuffle; if(shuffle){ repeat=false; put('tape-repeat','0'); } put('tape-shuffle',shuffle?'1':'0'); reorder(); emit(); },
+    setRepeat(){ repeat=!repeat; put('tape-repeat',repeat?'1':'0'); if(repeat&&shuffle){ shuffle=false; put('tape-shuffle','0'); reorder(); } emit(); },
     state:()=>{ const s=cur(); return {list,song:s,playing:!audio.paused&&!!s,pos:audio.currentTime||0,dur:isFinite(audio.duration)?audio.duration:0,art:s?covers.get(s.id):null,shuffle,repeat,repoCount:repo.length}; }
   };
 })();

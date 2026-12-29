@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="pull" aria-live="polite"><b></b><small></small></div>
 <main id="stage">
   <img class="deck" src="assets/deck.webp" alt="">
   <svg id="tape" viewBox="0 0 1170 2250"><path></path></svg>
@@ -15,6 +16,8 @@
   <div class="pack" id="packL" style="left:296px"></div><div class="pack" id="packR" style="left:874px"></div>
   <img class="reel" id="reelL" src="assets/reel.webp" style="left:16px" alt=""><img class="reel" id="reelR" src="assets/reel.webp" style="left:594px" alt="">
   <img class="spindle" src="assets/spindle.webp" style="left:248px" alt=""><img class="spindle" src="assets/spindle.webp" style="left:826px" alt="">
+
+  <img id="plate" src="assets/plate.webp" alt="صدقة جارية عن الربعة">
 
   <canvas id="wave" width="1110" height="340"></canvas>
   <div id="freq"></div>
@@ -36,11 +39,15 @@
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>
 <div id="sheet" hidden>
   <div class="box">
-    <header><h2>Songs</h2><button id="close">DONE</button></header>
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <header><h2>MY SONGS</h2><button id="close">DONE</button></header>
+    <p>Songs you add stay on this phone. ☁ songs come from GitHub: ⬇ keeps one for offline.</p>
     <ul id="songs"></ul>
-    <button id="saveall" hidden>SAVE ALL FOR OFFLINE</button>
+    <button class="big" id="fromgit">⬇ SAVE ALL FROM GITHUB</button>
+    <button class="big cream" id="fromphone">+ ADD SONGS</button>
   </div>
 </div>
+<div id="news" role="status" hidden><span></span><button id="getnew">⬇ DOWNLOAD</button><button id="later" aria-label="Later">✕</button></div>
 <div id="toast" hidden></div>
 <script src="player.js"></script>
 <script src="deck.js"></script>
