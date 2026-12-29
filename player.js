@@ -134,6 +134,11 @@ const Player=(()=>{
     if(covers.has(s.id)) return; covers.set(s.id,c?URL.createObjectURL(c):null);
     if(cur()&&cur().id===s.id){ media(s); emit(); }
   }
+  function announce(){      // tell iOS again what is playing, once sound really runs
+    const s=cur(); if(!s||!('mediaSession' in navigator)) return;
+    media(s); try{ navigator.mediaSession.playbackState=audio.paused?'paused':'playing'; }catch(e){}
+  }
+  audio.addEventListener('playing',announce); audio.addEventListener('pause',announce);
   function media(s){
     if(!('mediaSession' in navigator)) return;
     try{ const art=covers.get(s.id); navigator.mediaSession.metadata=new MediaMetadata(Object.assign({title:s.name,artist:'TAPE'},art?{artwork:[{src:art,sizes:'512x512'}]}:{}));
@@ -163,7 +168,7 @@ const Player=(()=>{
   function reorder(){ const c=cur(); build(c&&audio.src?c.id:undefined); prefetch(); }
   return {
     load:async()=>{ await load(); await refresh(); if(list.length) findCover(cur()||list[0]); },
-    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,unsave,isSaved,on:f=>subs.push(f),
+    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ announce(); audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,unsave,isSaved,on:f=>subs.push(f),
     setShuffle(){ shuffle=!shuffle; if(shuffle){ repeat=false; put('tape-repeat','0'); } put('tape-shuffle',shuffle?'1':'0'); reorder(); emit(); },
     setRepeat(){ repeat=!repeat; put('tape-repeat',repeat?'1':'0'); if(repeat&&shuffle){ shuffle=false; put('tape-shuffle','0'); reorder(); } emit(); },
     state:()=>{ const s=cur(); return {list,song:s,playing:!audio.paused&&!!s,pos:audio.currentTime||0,dur:isFinite(audio.duration)?audio.duration:0,art:s?covers.get(s.id):null,shuffle,repeat,repoCount:repo.length}; }

@@ -30,7 +30,7 @@
     if(Math.abs(p-shownP)<.002) return; shownP=p;
     const a=(.93-.60*p)*280, b=(.33+.60*p)*280;
     $('packL').style.width=$('packL').style.height=a*2+'px'; $('packR').style.width=$('packR').style.height=b*2+'px';
-    const pts=run([296,370],a,[173,848],62,[465,918],1).concat(run([874,370],b,[994,846],62,[705,918],-1).reverse());
+    const pts=run([296,370],a,[173,848],62,[465,962],1).concat(run([874,370],b,[994,846],62,[705,962],-1).reverse());
     document.querySelector('#tape path').setAttribute('d','M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'));
   }
   // ---- what changes with the song
@@ -91,7 +91,7 @@
     const s=Player.state(), ul=$('songs'), top=ul.scrollTop; ul.textContent='';
     if(!s.list.length){ const li=document.createElement('li'); li.className='empty'; li.textContent='No songs yet.'; ul.append(li); }
     s.list.forEach(x=>{ const li=document.createElement('li'); if(s.song&&s.song.id===x.id) li.className='now';
-      const a=document.createElement('button'); a.className='song'; a.onclick=()=>Player.pick(x.id);
+      const a=document.createElement('button'); a.className='song'; a.onclick=()=>{ Player.pick(x.id); $('sheet').hidden=true; };
       const t=document.createElement('span'), i=document.createElement('small'), kept=x.repo&&Player.isSaved(x);
       t.textContent=x.name; i.textContent=(x.repo?'☁ GitHub':'On this phone')+mb(x.size)+(kept?' · Saved':''); a.append(t,i); li.append(a);
       const b=document.createElement('button'); b.className='act';
@@ -104,7 +104,7 @@
     ul.scrollTop=top; $('fromgit').hidden=!s.list.some(x=>x.repo&&!Player.isSaved(x))&&!$('fromgit').disabled;
   }
   function openSongs(){ $('sheet').hidden=false; rows(); Player.sync(); }
-  $('info').onclick=openSongs;
+  $('info').onclick=openSongs; $('playlist').onclick=openSongs;
   $('close').onclick=()=>$('sheet').hidden=true;
   $('sheet').onclick=e=>{ if(e.target===$('sheet')) $('sheet').hidden=true; };
   function toast(t){ $('toast').textContent=t; $('toast').hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>$('toast').hidden=true,3000); }
@@ -116,7 +116,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // refresh button, top right; the version number sits under it
-  const VERSION='1.4';
+  const VERSION='1.5';
   $('refresh').querySelector('small').textContent='v'+VERSION;
   $('refresh').onclick=()=>{ $('refresh').classList.add('spin'); location.reload(); };
   Player.load();

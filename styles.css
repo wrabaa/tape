@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;background:none;border:0;touch-action:manipula
 #info.art #cover .ph{display:none}
 #name,#time{left:560px;text-shadow:0 2px 10px #000}
 
-#name{top:68px;right:36px;font-size:52px;font-weight:700;color:#f0e1c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#name{top:68px;right:190px;font-size:52px;font-weight:700;color:#f0e1c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #time{top:146px;font-size:36px;font-weight:500;color:#ffa630}
 #saveall{margin-top:12px}
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:#2a2119;color:#f2f2f2;border-radius:14px;padding:12px 16px;font-size:14px;text-align:center}
@@ -86,3 +86,6 @@ html,body{overscroll-behavior:none}
 #news[hidden]{display:none}
 #songs .act{display:flex;align-items:center;justify-content:center;color:#d6c4aa}
 #songs .act.sure{color:#ff6a4d;font-size:13px}
+/* playlist key, right of the song name */
+#playlist{position:absolute;z-index:1;left:1004px;top:2065px;width:130px;height:128px;display:flex;align-items:center;justify-content:center;color:#d6c4aa;border-radius:24px;border:3px solid #826c56;background:linear-gradient(#2a211a,#120d0a);box-shadow:0 6px 0 #000}
+#playlist svg{width:76px;height:76px}
