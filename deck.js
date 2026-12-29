@@ -13,7 +13,7 @@
     add:'<path d="M41 21H49V41H69V49H49V69H41V49H21V41H41Z"/>'
   };
   const svg=n=>`<svg viewBox="0 0 90 90" fill="currentColor">${ICON[n]}</svg>`;
-  const acts={shuffle:Player.setShuffle,rew:Player.prev,play:Player.toggle,next:Player.next,repeat:Player.setRepeat,add:()=>openSongs()};
+  const acts={shuffle:Player.setShuffle,rew:Player.prev,play:()=>{ const s=Player.state(); if(!s.playing&&!s.pos&&!s.list.some(x=>!x.repo||Player.isSaved(x))) openSongs(); else Player.toggle(); },next:Player.next,repeat:Player.setRepeat,add:()=>openSongs()};
   const keys={};
   Object.keys(acts).forEach((n,i)=>{ const b=document.createElement('button'); b.className='key'; b.style.left=(30+i*186)+'px'; b.innerHTML=`<b>${n.toUpperCase()}</b>`+svg(n); b.onclick=acts[n]; b.onpointerdown=()=>{ clearTimeout(b.t); b.classList.add('lit'); }; b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{ b.t=setTimeout(()=>b.classList.remove('lit'),180); }; $('buttons').append(b); keys[n]=b; });
   // ---- tape path: off the reel, round under the roller, past the heads
@@ -106,7 +106,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // pull down to refresh; the version number sits under the message
-  const VERSION='1.2', pull=$('pull'), far=90; let y0=null, d=0;
+  const VERSION='1.3', pull=$('pull'), far=90; let y0=null, d=0;
   pull.querySelector('small').textContent='version '+VERSION;
   function drag(v){ d=v; $('stage').style.marginTop=v+'px'; pull.style.opacity=Math.min(1,v/far*1.2);
     pull.querySelector('b').textContent=v<far?'\u2193 Pull down to refresh':'\u2191 Release to refresh'; }
