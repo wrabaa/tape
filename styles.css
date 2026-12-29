@@ -80,3 +80,5 @@ html,body{overscroll-behavior:none}
 #news button{min-height:40px;min-width:40px;border-radius:8px;font-family:inherit;color:#d6c4aa}
 #getnew{padding:0 12px;color:#1a130d!important;background:linear-gradient(#efe3cc,#c4ae8e)}
 #news[hidden]{display:none}
+#songs .act{display:flex;align-items:center;justify-content:center;color:#d6c4aa}
+#songs .act.sure{color:#ff6a4d;font-size:13px}

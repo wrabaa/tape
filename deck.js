@@ -44,17 +44,23 @@
     keys.shuffle.classList.toggle('on',s.shuffle); keys.repeat.classList.toggle('on',s.repeat);
     times(); news(s); if(!$('sheet').hidden) rows();
   }
-  // ---- "new songs" message: GitHub songs not on the phone yet, until downloaded or closed
+  // ---- new GitHub songs download by themselves; ✕ stops, and deleted ones stay deleted
   let seen=[]; try{ seen=JSON.parse(localStorage.getItem('tape-seen'))||[]; }catch(e){}
-  let fresh=[], getting=false;
-  function news(s){ if(getting) return; fresh=s.list.filter(x=>x.repo&&!Player.isSaved(x)&&!seen.includes(x.sha));
-    $('news').hidden=!fresh.length; $('news').querySelector('span').textContent=fresh.length+(fresh.length>1?' new songs':' new song'); }
-  $('later').onclick=()=>{ seen=seen.concat(fresh.map(x=>x.sha)); try{ localStorage.setItem('tape-seen',JSON.stringify(seen)); }catch(e){} $('news').hidden=true; };
-  $('getnew').onclick=async()=>{ const want=fresh.slice(), t=$('news').querySelector('span'); getting=true; $('getnew').disabled=true;
-    for(let i=0;i<want.length;i++){ t.textContent='Downloading '+(i+1)+' of '+want.length+'…'; await Player.keep(want[i]); }
-    getting=false; $('getnew').disabled=false; const got=want.filter(Player.isSaved).length; news(Player.state());
-    toast(got<want.length?got+' of '+want.length+' saved. Try again in a minute':got+(got>1?' songs':' song')+' saved on your phone'); };
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) Player.sync(); });
+  let getting=false, stop=false; const tried=new Set();
+  const skip=x=>{ seen.push(x.sha); try{ localStorage.setItem('tape-seen',JSON.stringify(seen)); }catch(e){} };
+  const wanted=s=>s.list.filter(x=>x.repo&&!Player.isSaved(x)&&!seen.includes(x.sha)&&!tried.has(x.sha));
+  async function news(s){
+    if(getting||!navigator.onLine) return; const want=wanted(s); if(!want.length) return;
+    getting=true; stop=false; const t=$('news').querySelector('span'); $('news').hidden=false;
+    let got=0;
+    for(let i=0;i<want.length;i++){ if(stop){ skip(want[i]); continue; } tried.add(want[i].sha);
+      t.textContent='Downloading new songs '+(i+1)+' of '+want.length+'…'; await Player.keep(want[i]); if(Player.isSaved(want[i])) got++; }
+    getting=false; $('news').hidden=true;
+    if(got) toast(got+(got>1?' songs':' song')+' saved on your phone');
+    news(Player.state());
+  }
+  $('later').onclick=()=>{ stop=true; $('news').hidden=true; };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ tried.clear(); Player.sync(); } });
   function times(){ const s=Player.state(); $('time').textContent=s.song?mmss(s.pos)+' / '+mmss(s.dur):s.list.length?'tap PLAY':'tap ADD'; }
   Player.on(draw);
   // ---- movement
@@ -79,6 +85,7 @@
   }
   requestAnimationFrame(frame);
   // ---- my songs (ADD, or tap the cover / name)
+  const BIN='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
   const mb=n=>n?' · '+(n/1048576).toFixed(1)+' MB':'';
   function rows(){
     const s=Player.state(), ul=$('songs'), top=ul.scrollTop; ul.textContent='';
@@ -88,8 +95,11 @@
       const t=document.createElement('span'), i=document.createElement('small'), kept=x.repo&&Player.isSaved(x);
       t.textContent=x.name; i.textContent=(x.repo?'☁ GitHub':'On this phone')+mb(x.size)+(kept?' · Saved':''); a.append(t,i); li.append(a);
       const b=document.createElement('button'); b.className='act';
-      if(x.repo){ b.textContent=kept?'✓':'⬇'; b.disabled=kept; b.setAttribute('aria-label',(kept?'Saved ':'Save ')+x.name); b.onclick=()=>{ b.textContent='…'; Player.keep(x); }; }
-      else { b.textContent='✕'; b.setAttribute('aria-label','Delete '+x.name); b.onclick=()=>{ if(b.textContent==='✕'){ b.textContent='delete?'; return; } Player.remove(x.id); }; }
+      if(x.repo&&!kept){ b.textContent='⬇'; b.setAttribute('aria-label','Save '+x.name); b.onclick=()=>{ b.textContent='…'; Player.keep(x); }; }
+      else { b.innerHTML=BIN; b.setAttribute('aria-label','Delete '+x.name);
+        b.onclick=()=>{ if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='delete?'; return; }
+          if(!x.repo){ Player.remove(x.id); return; }
+          skip(x); Player.unsave(x); }; }
       li.append(b); ul.append(li); });
     ul.scrollTop=top; $('fromgit').hidden=!s.list.some(x=>x.repo&&!Player.isSaved(x))&&!$('fromgit').disabled;
   }
@@ -106,7 +116,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // pull down to refresh; the version number sits under the message
-  const VERSION='1.3', pull=$('pull'), far=90; let y0=null, d=0;
+  const VERSION='1.4', pull=$('pull'), far=90; let y0=null, d=0;
   pull.querySelector('small').textContent='version '+VERSION;
   function drag(v){ d=v; $('stage').style.marginTop=v+'px'; pull.style.opacity=Math.min(1,v/far*1.2);
     pull.querySelector('b').textContent=v<far?'\u2193 Pull down to refresh':'\u2191 Release to refresh'; }

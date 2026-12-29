@@ -32,6 +32,9 @@ const Player=(()=>{
     if(!s||!s.repo||isSaved(s)||!navigator.onLine) return;
     try{ const r=await fetch(s.url); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); emit(); }catch(e){}
   }
+  async function unsave(s){      // drops the phone copy only; the song stays in music/
+    try{ await (await caches.open(REPO)).delete(rKey(s)); saved.delete(rKey(s)); pre=null; emit(); }catch(e){}
+  }
   async function loadRepo(progress){      // every song in music/, kept on the phone once
     if(!await refresh()) return null;
     const all=repo.slice(); try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
@@ -159,7 +162,7 @@ const Player=(()=>{
   function reorder(){ const c=cur(); build(c&&audio.src?c.id:undefined); prefetch(); }
   return {
     load:async()=>{ await load(); await refresh(); if(list.length) findCover(cur()||list[0]); },
-    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,isSaved,on:f=>subs.push(f),
+    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,unsave,isSaved,on:f=>subs.push(f),
     setShuffle(){ shuffle=!shuffle; if(shuffle){ repeat=false; put('tape-repeat','0'); } put('tape-shuffle',shuffle?'1':'0'); reorder(); emit(); },
     setRepeat(){ repeat=!repeat; put('tape-repeat',repeat?'1':'0'); if(repeat&&shuffle){ shuffle=false; put('tape-shuffle','0'); reorder(); } emit(); },
     state:()=>{ const s=cur(); return {list,song:s,playing:!audio.paused&&!!s,pos:audio.currentTime||0,dur:isFinite(audio.duration)?audio.duration:0,art:s?covers.get(s.id):null,shuffle,repeat,repoCount:repo.length}; }
