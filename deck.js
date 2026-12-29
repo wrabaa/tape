@@ -106,7 +106,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // pull down to refresh; the version number sits under the message
-  const VERSION='1.1', pull=$('pull'), far=90; let y0=null, d=0;
+  const VERSION='1.2', pull=$('pull'), far=90; let y0=null, d=0;
   pull.querySelector('small').textContent='version '+VERSION;
   function drag(v){ d=v; $('stage').style.marginTop=v+'px'; pull.style.opacity=Math.min(1,v/far*1.2);
     pull.querySelector('b').textContent=v<far?'\u2193 Pull down to refresh':'\u2191 Release to refresh'; }
