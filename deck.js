@@ -65,7 +65,7 @@
   Player.on(draw);
   // ---- movement
   const ctx=$('wave').getContext('2d'), bars=new Array(32).fill(0), aim=new Array(32).fill(0);
-  let angL=17, angR=-41, nl=-38, nr=-38, last=0, beat=0, sec=-1;
+  let angL=17, angR=-41, nl=-52, nr=-52, last=0, beat=0, sec=-1;
   function frame(now){
     const dt=Math.min(.05,(now-last)/1000||0); last=now; const s=Player.state();
     const p=s.dur?Math.min(1,s.pos/s.dur):0; reels(p);
@@ -76,7 +76,7 @@
     for(let i=0;i<32;i++){ bars[i]+=(aim[i]-bars[i])*Math.min(1,dt*14); sum+=bars[i]; }
     ctx.clearRect(0,0,1110,340);
     for(let i=0;i<32;i++) for(let k=0;k<15;k++){ ctx.fillStyle=k<Math.round(bars[i])?`rgb(255,${130+k*7},${30+k*4})`:'#1b130c'; ctx.fillRect(32+i*33,275-k*17,24,12); }
-    const level=sum/32/15, to=s.playing?-38+level*95:-38;
+    const level=sum/32/15, to=s.playing?-52+level*104:-52;
     nl+=(to+Math.sin(now/130)*(s.playing?3:0)-nl)*Math.min(1,dt*9); nr+=(to+Math.sin(now/170+2)*(s.playing?4:0)-nr)*Math.min(1,dt*8);
     $('nL').style.transform='rotate('+nl+'deg)'; $('nR').style.transform='rotate('+nr+'deg)';
     $('peak').classList.toggle('on',level>.6);

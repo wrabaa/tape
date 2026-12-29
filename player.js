@@ -30,10 +30,11 @@ const Player=(()=>{
   }
   async function save(s){
     if(!s||!s.repo||isSaved(s)||!navigator.onLine) return;
-    try{ const r=await fetch(s.url); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); emit(); }catch(e){}
+    try{ const r=await fetch(s.url,{cache:'no-store'}); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); emit(); }catch(e){}
   }
+  const dropPre=()=>{ if(pre&&pre.url.startsWith('blob:')) URL.revokeObjectURL(pre.url); pre=null; };
   async function unsave(s){      // drops the phone copy only; the song stays in music/
-    try{ await (await caches.open(REPO)).delete(rKey(s)); saved.delete(rKey(s)); pre=null; emit(); }catch(e){}
+    try{ await (await caches.open(REPO)).delete(rKey(s)); saved.delete(rKey(s)); dropPre(); emit(); }catch(e){}
   }
   async function loadRepo(progress){      // every song in music/, kept on the phone once
     if(!await refresh()) return null;
@@ -47,7 +48,7 @@ const Player=(()=>{
   function build(first){
     const rest=list.map(s=>s.id).filter(id=>id!==first);
     if(first) order=shuffle?[first,...mix(rest)]:list.map(s=>s.id); else order=shuffle?mix(rest):rest;
-    idx=first?order.indexOf(first):(order.length?0:-1); pre=null;
+    idx=first?order.indexOf(first):(order.length?0:-1); dropPre();
   }
   function merge(){
     const c=cur(); list=phone.concat(navigator.onLine?repo:repo.filter(isSaved));
@@ -154,7 +155,7 @@ const Player=(()=>{
     const was=cur()&&cur().id===id;
     if(was){ seq++; audio.pause(); audio.removeAttribute('src'); audio.load(); }
     await tx(['meta','data'],'readwrite',t=>{ t.objectStore('meta').delete(id); t.objectStore('data').delete(id); });
-    covers.delete(id); await load();
+    const art=covers.get(id); if(art) URL.revokeObjectURL(art); covers.delete(id); await load();
   }
   audio.addEventListener('play',emit); audio.addEventListener('pause',emit);
   audio.addEventListener('ended',()=>{ if(repeat){ audio.currentTime=0; audio.play().catch(()=>{}); } else next(); });
