@@ -5,6 +5,11 @@ const Player=(()=>{
   const audio=new Audio(); audio.preload='auto'; audio.setAttribute('x-webkit-airplay','allow'); document.body.appendChild(audio);
   let phone=[], repo=[], list=[], saved=new Set(), order=[], idx=-1, url=null, seq=0, pre=null;
   const get=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, put=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
+  // separate lists, never mixed: "git" is the music/ folder, the others hold songs added from the phone
+  let mine=[]; try{ mine=(JSON.parse(get('tape-lists'))||[]).filter(l=>l.id!=='phone'); }catch(e){}
+  let at=get('tape-current')||'git'; if(at!=='git'&&at!=='phone'&&!mine.some(l=>l.id===at)) at='git';
+  const listOf=x=>mine.some(l=>l.id===x.list)?x.list:'phone';
+  const loose=()=>phone.some(x=>listOf(x)==='phone');   // songs added before there were lists: MY MUSIC shows only for them
   let shuffle=get('tape-shuffle')==='1', repeat=get('tape-repeat')==='1';
   const subs=[], emit=()=>subs.forEach(f=>f());
   // ---- phone songs (IndexedDB "tape-songs")
@@ -30,11 +35,18 @@ const Player=(()=>{
   }
   async function save(s){
     if(!s||!s.repo||isSaved(s)||!navigator.onLine) return;
-    try{ const r=await fetch(s.url,{cache:'no-store'}); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); emit(); }catch(e){}
+    try{ const r=await fetch(s.url,{cache:'no-store'}); if(r.status!==200) return; await (await caches.open(REPO)).put(rKey(s),r); saved.add(rKey(s)); if(list.some(x=>x.id===s.id)&&!order.includes(s.id)){ order.push(s.id); if(idx<0) idx=0; } emit(); }catch(e){}
   }
   const dropPre=()=>{ if(pre&&pre.url.startsWith('blob:')) URL.revokeObjectURL(pre.url); pre=null; };
   async function unsave(s){      // drops the phone copy only; the song stays in music/
-    try{ await (await caches.open(REPO)).delete(rKey(s)); saved.delete(rKey(s)); dropPre(); emit(); }catch(e){}
+    try{ await (await caches.open(REPO)).delete(rKey(s)); saved.delete(rKey(s)); dropPre(); drop(s.id); emit(); }catch(e){}
+  }
+  function drop(id){      // take it out of the play order; if it was on the player, move on
+    const at=order.indexOf(id); if(at<0) return; const was=at===idx, playing=!audio.paused;
+    order.splice(at,1); if(at<idx) idx--; if(idx>=order.length) idx=order.length?0:-1;
+    if(!was) return prefetch();
+    seq++; audio.pause(); audio.removeAttribute('src'); audio.load();
+    if(playing&&order.length) start(); else prefetch();
   }
   async function loadRepo(progress){      // every song in music/, kept on the phone once
     if(!await refresh()) return null;
@@ -45,13 +57,15 @@ const Player=(()=>{
   // ---- the list and its order
   const cur=()=>list.find(s=>s.id===order[idx])||null;
   const mix=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  // a deleted song stays in the list, but never plays by itself (tapping it still works)
+  const gone=()=>{ let g=[]; try{ g=JSON.parse(get('tape-seen'))||[]; }catch(e){} return s=>s.repo&&!isSaved(s)&&g.includes(s.sha); };
   function build(first){
-    const rest=list.map(s=>s.id).filter(id=>id!==first);
-    if(first) order=shuffle?[first,...mix(rest)]:list.map(s=>s.id); else order=shuffle?mix(rest):rest;
+    const off=gone(), ids=list.filter(s=>s.id===first||!off(s)).map(s=>s.id), rest=ids.filter(id=>id!==first);
+    if(first) order=shuffle?[first,...mix(rest)]:ids; else order=shuffle?mix(rest):rest;
     idx=first?order.indexOf(first):(order.length?0:-1); dropPre();
   }
   function merge(){
-    const c=cur(); list=phone.concat(navigator.onLine?repo:repo.filter(isSaved));
+    const c=cur(); if(at==='phone'&&!loose()) at='git'; list=at!=='git'?phone.filter(x=>listOf(x)===at):navigator.onLine?repo:repo.filter(isSaved);
     build(c&&list.some(s=>s.id===c.id)?c.id:undefined); emit(); if(c) prefetch();
   }
   async function load(){
@@ -82,11 +96,11 @@ const Player=(()=>{
     if(audio.paused) audio.play().catch(()=>{}); else audio.pause();
   }
   function next(){
-    if(!list.length) return; idx=nextIdx();
+    if(!order.length) return; idx=nextIdx();
     if(pre&&pre.id===order[idx]){ seq++; const p=pre; pre=null; playUrl(p.s,p.url); if(p.s.repo) save(p.s); return; }
     start();
   }
-  function prev(){ if(!list.length) return; if(audio.currentTime>3){ audio.currentTime=0; return; } idx=(idx-1+order.length)%order.length; start(); }
+  function prev(){ if(!order.length) return; if(audio.currentTime>3){ audio.currentTime=0; return; } idx=(idx-1+order.length)%order.length; start(); }
   function pick(id){ build(id); start(); }
   // ---- cover picture saved inside the song (MP3 "APIC", M4A "covr")
   const covers=new Map();
@@ -146,12 +160,20 @@ const Player=(()=>{
       on('play',()=>audio.play()); on('pause',()=>audio.pause()); on('nexttrack',next); on('previoustrack',prev); }catch(e){}
   }
   // ---- adding and deleting
+  function stopAll(){ seq++; audio.pause(); audio.removeAttribute('src'); audio.load(); }
+  function choose(id){ if(id===at||(id!=='git'&&!(id==='phone'&&loose())&&!mine.some(l=>l.id===id))) return; stopAll(); at=id; put('tape-current',id); order=[]; idx=-1; merge(); if(list.length) findCover(cur()); }
+  function newList(name){ const id='l-'+Date.now().toString(36); mine.push({id,name:name.slice(0,18).toUpperCase()}); put('tape-lists',JSON.stringify(mine)); choose(id); }
+  async function deleteList(){      // a list you made, with the songs in it
+    if(at==='git'||at==='phone') return; const id=at;
+    stopAll(); await tx(['meta','data'],'readwrite',t=>{ for(const x of phone.filter(p=>p.list===id)){ t.objectStore('meta').delete(x.id); t.objectStore('data').delete(x.id); } });
+    mine=mine.filter(l=>l.id!==id); put('tape-lists',JSON.stringify(mine)); phone=phone.filter(p=>p.list!==id); choose('git');
+  }
   async function add(files){
-    let added=0, skipped=0;
+    if(at==='git') return {added:0,skipped:files.length}; const into=at; let added=0, skipped=0;
     for(const f of files){
       if(!((f.type||'').startsWith('audio/')||EXT.test(f.name))||f.size>MAX){ skipped++; continue; }
       const id='s-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      try{ await tx(['meta','data'],'readwrite',t=>{ t.objectStore('meta').put({id,name:nice(f.name),size:f.size,added:new Date().toISOString()}); t.objectStore('data').put(f,id); }); added++; }catch(e){ skipped++; }
+      try{ await tx(['meta','data'],'readwrite',t=>{ t.objectStore('meta').put({id,list:into,name:nice(f.name),size:f.size,added:new Date().toISOString()}); t.objectStore('data').put(f,id); }); added++; }catch(e){ skipped++; }
     }
     try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
     await load(); return {added,skipped};
@@ -168,9 +190,9 @@ const Player=(()=>{
   function reorder(){ const c=cur(); build(c&&audio.src?c.id:undefined); prefetch(); }
   return {
     load:async()=>{ await load(); await refresh(); if(list.length) findCover(cur()||list[0]); },
-    toggle,next,prev,pick,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ announce(); audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,unsave,isSaved,on:f=>subs.push(f),
+    toggle,next,prev,pick,choose,newList,deleteList,output(){ if(!audio.webkitShowPlaybackTargetPicker) return false; try{ announce(); audio.webkitShowPlaybackTargetPicker(); return true; }catch(e){ return false; } },add,remove,loadRepo,sync:refresh,keep:save,unsave,isSaved,on:f=>subs.push(f),
     setShuffle(){ shuffle=!shuffle; if(shuffle){ repeat=false; put('tape-repeat','0'); } put('tape-shuffle',shuffle?'1':'0'); reorder(); emit(); },
     setRepeat(){ repeat=!repeat; put('tape-repeat',repeat?'1':'0'); if(repeat&&shuffle){ shuffle=false; put('tape-shuffle','0'); reorder(); } emit(); },
-    state:()=>{ const s=cur(); return {list,song:s,playing:!audio.paused&&!!s,pos:audio.currentTime||0,dur:isFinite(audio.duration)?audio.duration:0,art:s?covers.get(s.id):null,shuffle,repeat,repoCount:repo.length}; }
+    state:()=>{ const s=cur(); return {list,repo,lists:[{id:'git',name:'TAPE'}].concat(loose()?[{id:'phone',name:'MY MUSIC'}]:[],mine),at,song:s,playing:!audio.paused&&!!s,pos:audio.currentTime||0,dur:isFinite(audio.duration)?audio.duration:0,art:s?covers.get(s.id):null,shuffle,repeat,repoCount:repo.length}; }
   };
 })();

@@ -48,13 +48,13 @@
   let seen=[]; try{ seen=JSON.parse(localStorage.getItem('tape-seen'))||[]; }catch(e){}
   let getting=false, stop=false; const tried=new Set();
   const skip=x=>{ seen.push(x.sha); try{ localStorage.setItem('tape-seen',JSON.stringify(seen)); }catch(e){} };
-  const wanted=s=>s.list.filter(x=>x.repo&&!Player.isSaved(x)&&!seen.includes(x.sha)&&!tried.has(x.sha));
+  const wanted=s=>s.repo.filter(x=>x.repo&&!Player.isSaved(x)&&!seen.includes(x.sha)&&!tried.has(x.sha));
   async function news(s){
     if(getting||!navigator.onLine) return; const want=wanted(s); if(!want.length) return;
     getting=true; stop=false; const t=$('news').querySelector('span'); $('news').hidden=false;
     let got=0;
     for(let i=0;i<want.length;i++){ if(stop){ skip(want[i]); continue; } tried.add(want[i].sha);
-      t.textContent='Downloading new songs '+(i+1)+' of '+want.length+'…'; await Player.keep(want[i]); if(Player.isSaved(want[i])) got++; }
+      t.textContent='Downloading tracks '+(i+1)+' of '+want.length+'…'; await Player.keep(want[i]); if(Player.isSaved(want[i])) got++; }
     getting=false; $('news').hidden=true;
     if(got) toast(got+(got>1?' songs':' song')+' saved on your phone');
     news(Player.state());
@@ -89,11 +89,11 @@
   const mb=n=>n?' · '+(n/1048576).toFixed(1)+' MB':'';
   function rows(){
     const s=Player.state(), ul=$('songs'), top=ul.scrollTop; ul.textContent='';
-    if(!s.list.length){ const li=document.createElement('li'); li.className='empty'; li.textContent='No songs yet.'; ul.append(li); }
+    if(!s.list.length){ const li=document.createElement('li'); li.className='empty'; li.textContent=s.at==='git'?'No songs yet.':'Empty. Tap + ADD SONGS.'; ul.append(li); }
     s.list.forEach(x=>{ const li=document.createElement('li'); if(s.song&&s.song.id===x.id) li.className='now';
       const a=document.createElement('button'); a.className='song'; a.onclick=()=>{ Player.pick(x.id); $('sheet').hidden=true; };
       const t=document.createElement('span'), i=document.createElement('small'), kept=x.repo&&Player.isSaved(x);
-      t.textContent=x.name; i.textContent=(x.repo?'☁ GitHub':'On this phone')+mb(x.size)+(kept?' · Saved':''); a.append(t,i); li.append(a);
+      t.textContent=x.name; i.textContent=x.repo?(mb(x.size).slice(3)+(kept?' · Saved':'')):'On this phone'+mb(x.size); a.append(t,i); li.append(a);
       const b=document.createElement('button'); b.className='act';
       if(x.repo&&!kept){ b.textContent='⬇'; b.setAttribute('aria-label','Save '+x.name); b.onclick=()=>{ b.textContent='…'; Player.keep(x); }; }
       else { b.innerHTML=BIN; b.setAttribute('aria-label','Delete '+x.name);
@@ -101,8 +101,14 @@
           if(!x.repo){ Player.remove(x.id); return; }
           skip(x); Player.unsave(x); }; }
       li.append(b); ul.append(li); });
+    const tabs=$('tabs'); tabs.textContent='';
+    s.lists.concat({id:'+',name:'+ NEW PLAYLIST'}).forEach(l=>{ const b=document.createElement('button'); b.textContent=l.name; if(l.id===s.at) b.className='on';
+      b.onclick=()=>{ if(l.id!=='+') return Player.choose(l.id); const n=(prompt('Name your new playlist')||'').trim(); if(n) Player.newList(n); }; tabs.append(b); });
+    const d=$('droplist'); d.hidden=s.at==='git'||s.at==='phone'; if(d.dataset.at!==s.at){ d.dataset.at=s.at; d.textContent='delete this playlist'; }
+    $('fromphone').hidden=s.at==='git'; $('hint').hidden=s.at!=='git';
     ul.scrollTop=top; $('fromgit').hidden=!s.list.some(x=>x.repo&&!Player.isSaved(x))&&!$('fromgit').disabled;
   }
+  $('droplist').onclick=()=>{ const d=$('droplist'); if(d.textContent==='delete this playlist'){ d.textContent='delete playlist and its songs?'; return; } Player.deleteList(); };
   function openSongs(){ $('sheet').hidden=false; rows(); Player.sync(); }
   $('info').onclick=openSongs; $('playlist').onclick=openSongs;
   $('close').onclick=()=>$('sheet').hidden=true;
@@ -111,12 +117,12 @@
   $('fromphone').onclick=()=>$('files').click();
   $('fromgit').onclick=async()=>{ const b=$('fromgit'); b.disabled=true; b.textContent='LOOKING…';
     const r=await Player.loadRepo((i,n)=>b.textContent='SAVING '+i+' OF '+n+'…');
-    b.disabled=false; b.textContent='⬇ SAVE ALL FROM GITHUB'; rows();
-    toast(!r?'Could not reach GitHub. Try again later':!r.total?'The music folder is empty':r.kept<r.total?r.kept+' of '+r.total+' saved. Press again for the rest':r.total+' songs on your phone'); };
+    b.disabled=false; b.textContent='⬇ SAVE ALL'; rows();
+    toast(!r?'No connection. Try again later':!r.total?'No tracks yet':r.kept<r.total?r.kept+' of '+r.total+' saved. Press again for the rest':r.total+' songs on your phone'); };
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // refresh button, top right; the version number sits under it
-  const VERSION='1.5';
+  const VERSION='1.6';
   $('refresh').querySelector('small').textContent='v'+VERSION;
   $('refresh').onclick=()=>{ $('refresh').classList.add('spin'); location.reload(); };
   Player.load();
