@@ -65,7 +65,8 @@ const Player=(()=>{
     idx=first?order.indexOf(first):(order.length?0:-1); dropPre();
   }
   function merge(){
-    const c=cur(); if(at==='phone'&&!loose()) at='git'; list=at!=='git'?phone.filter(x=>listOf(x)===at):navigator.onLine?repo:repo.filter(isSaved);
+    const c=cur(); if(at==='phone'&&!loose()) at='git'; list=(at!=='git'?phone.filter(x=>listOf(x)===at):navigator.onLine?repo:repo.filter(isSaved))
+      .slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));      // every list A to Z
     build(c&&list.some(s=>s.id===c.id)?c.id:undefined); emit(); if(c) prefetch();
   }
   async function load(){
