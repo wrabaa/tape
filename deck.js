@@ -122,7 +122,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // refresh button, top right; the version number sits under it
-  const VERSION='1.9';
+  const VERSION='2.0';
   $('refresh').querySelector('small').textContent='v'+VERSION;
   $('refresh').onclick=()=>{ $('refresh').classList.add('spin'); location.reload(); };
   Player.load();

@@ -1,5 +1,5 @@
 // Tape works offline. It only ever deletes its own old "tape-shell-" caches.
-const CACHE='tape-shell-v10';
+const CACHE='tape-shell-v11';
 const CORE=['./','index.html','styles.css','player.js','deck.js','fonts/inter.woff2','fonts/special-elite.woff2','assets/screw.webp','assets/icon-180.png','assets/icon-64.png','assets/deck.webp','assets/reel.webp','assets/spindle.webp','assets/plate.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('tape-shell-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
