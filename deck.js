@@ -75,7 +75,7 @@
     let sum=0;
     for(let i=0;i<32;i++){ bars[i]+=(aim[i]-bars[i])*Math.min(1,dt*14); sum+=bars[i]; }
     ctx.clearRect(0,0,1110,340);
-    for(let i=0;i<32;i++) for(let k=0;k<15;k++){ ctx.fillStyle=k<Math.round(bars[i])?`rgb(255,${130+k*7},${30+k*4})`:'#1b130c'; ctx.fillRect(32+i*33,275-k*17,24,12); }
+    for(let i=0;i<32;i++) for(let k=0;k<15;k++){ ctx.fillStyle=k<Math.round(bars[i])?`rgb(255,${Math.max(30,215-k*19)},${Math.max(15,40-k*3)})`:'#1b130c'; ctx.fillRect(32+i*33,275-k*17,24,12); }
     const level=sum/32/15, to=s.playing?-52+level*104:-52;
     nl+=(to+Math.sin(now/130)*(s.playing?3:0)-nl)*Math.min(1,dt*9); nr+=(to+Math.sin(now/170+2)*(s.playing?4:0)-nr)*Math.min(1,dt*8);
     $('nL').style.transform='rotate('+nl+'deg)'; $('nR').style.transform='rotate('+nr+'deg)';
@@ -122,7 +122,7 @@
   $('files').onchange=async e=>{ const r=await Player.add([...e.target.files]); e.target.value=''; toast(r.added+' added'+(r.skipped?', '+r.skipped+' skipped':'')); };
   $('output').onclick=()=>{ if(!Player.output()) toast('Choose speaker or Bluetooth in Control Center'); };
   // refresh button, top right; the version number sits under it
-  const VERSION='1.6';
+  const VERSION='1.7';
   $('refresh').querySelector('small').textContent='v'+VERSION;
   $('refresh').onclick=()=>{ $('refresh').classList.add('spin'); location.reload(); };
   Player.load();

@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;background:none;border:0;touch-action:manipula
 #cover{left:0;top:0;width:520px;height:242px;background:#0e0d0d center/cover no-repeat;-webkit-mask-image:linear-gradient(to right,#000 35%,transparent),linear-gradient(to bottom,transparent,#000 22%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,#000 35%,transparent),linear-gradient(to bottom,transparent,#000 22%);mask-composite:intersect}
 #cover .ph{position:absolute;left:130px;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);color:#4a3b2a}
 #info.art #cover .ph{display:none}
-#name,#time{left:560px;text-shadow:0 2px 10px #000}
+#name,#time{left:515px;text-shadow:0 2px 10px #000}
 
 #name{top:68px;right:190px;font-size:52px;font-weight:700;color:#f0e1c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #time{top:146px;font-size:36px;font-weight:500;color:#ffa630}
@@ -87,7 +87,7 @@ html,body{overscroll-behavior:none}
 #songs .act{display:flex;align-items:center;justify-content:center;color:#d6c4aa}
 #songs .act.sure{color:#ff6a4d;font-size:13px}
 /* playlist key, right of the song name */
-#playlist{position:absolute;z-index:1;left:1004px;top:2065px;width:130px;height:128px;display:flex;align-items:center;justify-content:center;color:#d6c4aa;border-radius:24px;border:3px solid #826c56;background:linear-gradient(#2a211a,#120d0a);box-shadow:0 6px 0 #000}
+#playlist{position:absolute;z-index:1;left:1004px;top:2065px;width:130px;height:128px;display:flex;align-items:center;justify-content:center;color:#d6c4aa;border:0;background:none}
 #playlist svg{width:76px;height:76px}
 /* separate lists */
 #tabs{display:flex;gap:8px;overflow-x:auto;margin-top:14px;flex:none}
